@@ -2,6 +2,9 @@
 
 Système de contrôle de barres LED WS2812B via ESP32 et protocole Art-Net/sACN.
 
+> **V2 en développement.** La V1, décrite ici, reste dans `firmware/` et n'est pas modifiée.
+> La V2 vit à côté, dans [`firmware-v2/`](firmware-v2/README.md). Voir le [plan de la V2](docs/v2/PLAN.md).
+
 ## Architecture
 
 ```

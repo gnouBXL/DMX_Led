@@ -1,0 +1,37 @@
+# V2 : tests et compilation seulement. Aucune release, pour que « latest » reste la V1.
+name: Firmware V2
+
+on:
+  push:
+    paths:
+      - 'firmware-v2/**'
+      - '.github/workflows/firmware-v2.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: firmware-v2
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install platformio==6.1.19
+      - name: Tests du limiteur
+        run: pio test -e native
+      - name: Compilation de toutes les cartes
+        run: pio run
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware-v2
+          path: |
+            firmware-v2/.pio/build/*/firmware.bin
+            firmware-v2/.pio/build/*/bootloader.bin
+            firmware-v2/.pio/build/*/partitions.bin
+          include-hidden-files: true
+          if-no-files-found: error

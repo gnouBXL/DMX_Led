@@ -20,3 +20,6 @@ Thumbs.db
 
 .flash_token
 *.pem
+
+firmware-v2/.pio/
+firmware-v2/.vscode/

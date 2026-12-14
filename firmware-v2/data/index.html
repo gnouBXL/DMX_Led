@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LED Controller</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, sans-serif; background: #0f0f0f; color: #e0e0e0; padding: 16px; max-width: 600px; margin: 0 auto; }
+  h1 { font-size: 17px; font-weight: 500; color: #fff; margin-bottom: 2px; }
+  .sub { font-size: 11px; color: #555; margin-bottom: 16px; }
+  .card { background: #1a1a1a; border: 1px solid #2a2a2a; border-radius: 10px; padding: 14px; margin-bottom: 10px; }
+  .card-title { font-size: 11px; font-weight: 500; color: #666; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 10px; }
+  .row { display: flex; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+  .field { flex: 1; min-width: 80px; }
+  label { display: block; font-size: 10px; color: #555; margin-bottom: 3px; }
+  input, select { width: 100%; background: #111; border: 1px solid #2a2a2a; border-radius: 6px; color: #e0e0e0; padding: 6px 8px; font-size: 12px; }
+  .btn { padding: 7px 14px; border-radius: 6px; border: none; font-size: 12px; cursor: pointer; font-weight: 500; }
+  .btn-primary { background: #2563eb; color: #fff; }
+  .btn-secondary { background: #222; color: #aaa; border: 1px solid #333; }
+  .btn-danger { background: #7f1d1d; color: #fca5a5; }
+  .btn-sm { padding: 4px 10px; font-size: 11px; }
+  .btn:hover { opacity: 0.85; }
+  .btn-row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .sr { display: flex; justify-content: space-between; font-size: 11px; padding: 4px 0; border-bottom: 1px solid #1f1f1f; }
+  .sr:last-child { border-bottom: none; }
+  .badge { display: inline-block; padding: 1px 7px; border-radius: 20px; font-size: 10px; }
+  .badge-green { background: #14532d; color: #86efac; }
+  .badge-yellow { background: #713f12; color: #fde68a; }
+  .badge-red { background: #7f1d1d; color: #fca5a5; }
+  .calc { font-size: 10px; color: #555; padding: 5px 8px; background: #111; border-radius: 5px; margin-top: 5px; }
+  .warn { font-size: 10px; color: #ca8a04; padding: 5px 8px; background: #1c1600; border-radius: 5px; margin-top: 5px; border: 1px solid #713f12; }
+  .sep { border-top: 1px solid #2a2a2a; margin: 10px 0; padding-top: 10px; }
+  .alert { padding: 8px 10px; border-radius: 6px; font-size: 11px; margin-top: 8px; display: none; }
+  .alert-ok { background: #14532d; color: #86efac; }
+  .alert-err { background: #7f1d1d; color: #fca5a5; }
+  .help-btn { background: none; border: 1px solid #333; border-radius: 4px; color: #555; font-size: 10px; padding: 2px 7px; cursor: pointer; margin-left: 6px; }
+  .tabs { display: flex; gap: 4px; margin-bottom: 12px; flex-wrap: wrap; }
+  .tab { padding: 5px 12px; border-radius: 6px; border: 1px solid #2a2a2a; font-size: 11px; cursor: pointer; background: #111; color: #666; }
+  .tab.active { background: #2563eb; color: #fff; border-color: #2563eb; }
+  .tab.enabled { color: #aaa; }
+  .strip-panel { display: none; }
+  .strip-panel.active { display: block; }
+  .strip-enabled-toggle { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .toggle { position: relative; width: 32px; height: 18px; }
+  .toggle input { opacity: 0; width: 0; height: 0; }
+  .toggle-slider { position: absolute; inset: 0; background: #333; border-radius: 9px; cursor: pointer; transition: background 0.2s; }
+  .toggle input:checked + .toggle-slider { background: #2563eb; }
+  .toggle-slider:before { content: ''; position: absolute; width: 14px; height: 14px; left: 2px; top: 2px; background: #fff; border-radius: 50%; transition: transform 0.2s; }
+  .toggle input:checked + .toggle-slider:before { transform: translateX(14px); }
+  .channel-summary { background: #0f1a2e; border: 1px solid #1e3a5f; border-radius: 8px; padding: 10px 12px; margin-top: 8px; }
+  .ch-row { display: flex; justify-content: space-between; font-size: 11px; padding: 2px 0; }
+  .ch-val { color: #60a5fa; font-family: monospace; }
+  .ch-val-u2 { color: #86efac; font-family: monospace; }
+  .artnet-block { background: #0d1a0d; border: 1px solid #1a3a1a; border-radius: 6px; padding: 8px 10px; margin-bottom: 8px; }
+  .artnet-title { font-size: 10px; color: #4ade80; margin-bottom: 6px; font-weight: 500; }
+  .artnet-abs { font-size: 10px; color: #555; margin-top: 4px; font-family: monospace; }
+  .artnet-abs span { color: #4ade80; }
+  .gpio-schema { background: #111; border-radius: 8px; padding: 12px; margin-top: 10px; }
+  .gpio-board { display: flex; gap: 8px; justify-content: center; }
+  .gpio-col { display: flex; flex-direction: column; gap: 2px; }
+  .gpio-col-l { align-items: flex-end; }
+  .gpio-col-r { align-items: flex-start; }
+  .gpio-pin { display: flex; align-items: center; gap: 4px; height: 16px; }
+  .gpio-pin-label { font-size: 9px; color: #444; min-width: 90px; }
+  .gpio-pin-label-r { text-align: left; }
+  .gpio-pin-label-l { text-align: right; }
+  .gpio-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .dot-led { background: #16a34a; }
+  .dot-sel { background: #2563eb; box-shadow: 0 0 6px #2563eb; }
+  .dot-pwr { background: #dc2626; }
+  .dot-gnd { background: #444; }
+  .dot-avoid { background: #ca8a04; }
+  .dot-free { background: #222; border: 1px solid #333; }
+  .gpio-chip { width: 60px; background: #1a1a1a; border: 1px solid #333; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 8px; color: #555; text-align: center; padding: 4px; min-height: 220px; }
+  .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 100; overflow-y: auto; padding: 20px; }
+  .modal-bg.open { display: block; }
+  .modal { background: #1a1a1a; border: 1px solid #2a2a2a; border-radius: 10px; padding: 14px; max-width: 500px; margin: 0 auto; }
+  .modal h3 { font-size: 13px; font-weight: 500; color: #fff; margin-bottom: 10px; }
+  .modal-close { float: right; background: none; border: none; color: #555; font-size: 18px; cursor: pointer; }
+  .modal-actions { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .modal-actions .btn { flex: 1; min-width: 120px; }
+  .mode-block { border-radius: 6px; padding: 10px; margin-bottom: 8px; }
+  .mode-td  { background: #0d1a2e; border-left: 3px solid #2563eb; }
+  .mode-qlc { background: #0a1a0e; border-left: 3px solid #16a34a; }
+  .mode-res { background: #160d2a; border-left: 3px solid #9333ea; }
+  .mode-title { font-size: 11px; font-weight: 500; color: #e0e0e0; margin-bottom: 2px; }
+  .mode-soft  { font-size: 10px; color: #555; margin-bottom: 5px; }
+  .mode-desc  { font-size: 10px; color: #777; line-height: 1.5; }
+  .ubar { display: flex; gap: 2px; margin: 5px 0; height: 18px; border-radius: 3px; overflow: hidden; }
+  .u1s { background: #1e3a5f; display: flex; align-items: center; justify-content: center; font-size: 9px; color: #60a5fa; flex: 3; }
+  .u2s { background: #14532d; display: flex; align-items: center; justify-content: center; font-size: 9px; color: #86efac; flex: 2; }
+  .sks { background: #2a1a1a; display: flex; align-items: center; justify-content: center; font-size: 8px; color: #555; flex: 0.4; }
+  .cts { background: #3b1818; display: flex; align-items: center; justify-content: center; font-size: 9px; color: #f87171; flex: 0.4; }
+  .color-preview { width: 32px; height: 32px; border-radius: 5px; border: 1px solid #333; flex-shrink: 0; }
+</style>
+</head>
+<body>
+
+<h1>💡 LED Controller V2</h1>
+<p class="sub" id="dev-sub">Chargement...</p>
+
+<!-- Statut -->
+<div class="card">
+  <div class="card-title">Statut</div>
+  <div class="sr"><span>Nom</span><span id="s-name">—</span></div>
+  <div class="sr"><span>IP</span><span id="s-ip">—</span></div>
+  <div class="sr"><span>Wi-Fi</span><span id="s-rssi">—</span></div>
+  <div class="sr"><span>État</span><span id="s-state">—</span></div>
+  <div class="sr"><span>RAM libre</span><span id="s-heap">—</span></div>
+  <div class="sr"><span>Uptime</span><span id="s-uptime">—</span></div>
+  <div class="sr"><span>Firmware</span><span id="s-fw">—</span></div>
+  <div class="sr"><span>Carte</span><span id="s-board">—</span></div>
+</div>
+
+<!-- Puissance -->
+<div class="card">
+  <div class="card-title">Puissance</div>
+  <div class="sr"><span>Courant estimé</span><span id="p-est">—</span></div>
+  <div class="sr"><span>Sans limiteur</span><span id="p-req">—</span></div>
+  <div class="sr"><span>Par sortie</span><span id="p-out">—</span></div>
+  <div class="sr"><span>Limiteur</span><span id="p-state">—</span></div>
+  <div class="row" style="margin-top:10px;">
+    <div class="field">
+      <label>Limite totale (mA)</label>
+      <input type="number" id="g-ma" min="100" max="65535" oninput="limitEdited=true">
+    </div>
+    <div class="field">
+      <label>Repos par LED (mA)</label>
+      <input type="number" id="g-idle" min="0" max="4">
+    </div>
+  </div>
+  <div style="margin-top:8px;font-size:11px;color:#888;line-height:1.6;">
+    Mets environ 80 % du courant de ton alimentation. C'est une estimation : garde un fusible.
+  </div>
+  <br>
+  <button type="button" class="btn btn-primary" onclick="saveConfig()">Enregistrer tout</button>
+</div>
+
+<!-- Config globale -->
+<div class="card">
+  <div class="card-title">Configuration générale</div>
+  <div class="row">
+    <div class="field">
+      <label>Nom de l'ESP32</label>
+      <input type="text" id="g-name">
+    </div>
+    <div class="field">
+      <label>Luminosité globale (0-255)</label>
+      <input type="number" id="g-brightness" min="0" max="255">
+    </div>
+  </div>
+  <div class="row">
+    <div class="field">
+      <label>FPS max</label>
+      <input type="number" id="g-fps" min="1" max="60">
+    </div>
+    <div class="field">
+      <label>Signal perdu après (ms)</label>
+      <input type="number" id="g-timeout" min="500">
+    </div>
+  </div>
+  <div class="row">
+    <div class="field">
+      <label>Quand l'Art-Net s'arrête</label>
+      <select id="g-loss">
+        <option value="0">Noir</option>
+        <option value="1">Garder la dernière image</option>
+        <option value="2">Visuel autonome</option>
+      </select>
+    </div>
+    <div class="field"></div>
+  </div>
+</div>
+
+<!-- Bandes LED -->
+<div class="card">
+  <div class="card-title">Bandes LED</div>
+  <div class="tabs" id="strip-tabs"></div>
+  <div id="strip-panels"></div>
+  <div class="alert" id="cfg-alert"></div>
+  <br>
+  <button type="button" class="btn btn-primary" onclick="saveConfig()">Enregistrer tout</button>
+</div>
+
+<!-- Schéma GPIO (dessiné pour l'ESP32-S3 DevKitC-1) -->
+<div class="card" id="gpio-card">
+  <div class="card-title">Branchement GPIO — ESP32-S3 DevKitC-1</div>
+  <div class="gpio-schema">
+    <div style="font-size:10px;color:#555;margin-bottom:8px;">Les pins bleues correspondent aux bandes actives</div>
+    <div class="gpio-board">
+      <div class="gpio-col gpio-col-l" id="gpio-left"></div>
+      <div class="gpio-chip">ESP32<br>S3</div>
+      <div class="gpio-col gpio-col-r" id="gpio-right"></div>
+    </div>
+    <div style="margin-top:8px;display:flex;gap:12px;flex-wrap:wrap;">
+      <span style="font-size:9px;color:#16a34a;">● Data LED</span>
+      <span style="font-size:9px;color:#2563eb;">● Bande active</span>
+      <span style="font-size:9px;color:#dc2626;">● +5V</span>
+      <span style="font-size:9px;color:#444;">● GND</span>
+      <span style="font-size:9px;color:#ca8a04;">● À éviter</span>
+    </div>
+  </div>
+  <div style="margin-top:10px;font-size:11px;color:#555;line-height:1.6;">
+    Câblage : DATA → GPIO via résistance 330Ω · +5V et GND via alimentation externe · GND alimentation relié au GND ESP32
+  </div>
+</div>
+
+<!-- Test LEDs -->
+<div class="card">
+  <div class="card-title">Test LEDs</div>
+  <div class="row" style="align-items:flex-end;">
+    <div class="field"><label>Bande</label><select id="t-strip"></select></div>
+    <div class="field"><label>Rouge</label><input type="number" id="t-r" min="0" max="255" value="255"></div>
+    <div class="field"><label>Vert</label><input type="number" id="t-g" min="0" max="255" value="0"></div>
+    <div class="field"><label>Bleu</label><input type="number" id="t-b" min="0" max="255" value="0"></div>
+    <div class="color-preview" id="cprev" style="background:red;"></div>
+  </div>
+  <div class="btn-row" style="margin-top:8px;">
+    <button type="button" class="btn btn-primary btn-sm" onclick="testColor()">Appliquer</button>
+    <button type="button" class="btn btn-secondary btn-sm" onclick="testRainbow()">🌈 Rainbow</button>
+    <button type="button" class="btn btn-secondary btn-sm" onclick="testOff()">Fin du test</button>
+  </div>
+</div>
+
+<!-- Wi-Fi -->
+<div class="card">
+  <div class="card-title">Wi-Fi</div>
+  <div class="row">
+    <div class="field">
+      <label>Réseau Wi-Fi</label>
+      <div style="display:flex;gap:6px;">
+        <select id="w-ssid-select" style="flex:1;background:#111;border:1px solid #2a2a2a;border-radius:6px;color:#e0e0e0;padding:6px 8px;font-size:12px;">
+          <option value="">— Cliquer sur Scan —</option>
+        </select>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="scanWifi()" id="scan-btn">Scan</button>
+      </div>
+    </div>
+  </div>
+  <div class="row">
+    <div class="field">
+      <label>SSID (manuel)</label>
+      <input type="text" id="w-ssid" placeholder="ou entrer manuellement">
+    </div>
+  </div>
+  <div class="row">
+    <div class="field"><label>Mot de passe</label><input type="password" id="w-pass"></div>
+  </div>
+  <div class="alert" id="wifi-alert"></div>
+  <br>
+  <button type="button" class="btn btn-primary" onclick="saveWifi()">Connecter</button>
+</div>
+
+<!-- Système -->
+<div class="card">
+  <div class="card-title">Système</div>
+  <button type="button" class="btn btn-danger" onclick="reboot()">Redémarrer</button>
+</div>
+
+<!-- Modal aide univers -->
+<div class="modal-bg" id="help-modal">
+  <div class="modal">
+    <button type="button" class="modal-close" onclick="closeHelp()">×</button>
+    <h3>Guide multi-univers</h3>
+    <p style="font-size:11px;color:#666;margin-bottom:12px;">
+      Une bande de 300 LEDs Full Pixel = 900 canaux. Un univers = 512 canaux max. Il faut 2 univers.
+    </p>
+    <div class="mode-block mode-td">
+      <div class="mode-title">Manuel — TouchDesigner</div>
+      <div class="mode-soft">DMX Fixture POP</div>
+      <div class="ubar"><div class="u1s">U1 · LEDs 1→170</div><div class="u2s">U2 · LEDs 171→300</div></div>
+      <div class="mode-desc">Tu définis toi-même dans TD la LED de départ dans U2.</div>
+    </div>
+    <div class="mode-block mode-qlc">
+      <div class="mode-title">Continuation — QLC+ · grandMA</div>
+      <div class="mode-soft">Découpage automatique strict</div>
+      <div class="ubar"><div class="u1s">U1 ch.1→512</div><div class="cts">✂</div><div class="u2s">U2 ch.1→388</div></div>
+      <div class="mode-desc">Les canaux continuent. Une LED peut être coupée entre U1 et U2. Le firmware recolle automatiquement.</div>
+    </div>
+    <div class="mode-block mode-res">
+      <div class="mode-title">Pixel aligné — Resolume</div>
+      <div class="mode-soft">Arena · Avenue</div>
+      <div class="ubar"><div class="u1s">U1 ch.1→510</div><div class="sks">skip</div><div class="u2s">U2 ch.1→390</div></div>
+      <div class="mode-desc">R, G, B d'un même pixel restent dans le même univers. 1-2 canaux sautés en fin U1.</div>
+    </div>
+    <button type="button" class="btn btn-secondary" onclick="closeHelp()" style="width:100%;margin-top:8px;font-size:11px;">Fermer</button>
+  </div>
+</div>
+
+<!-- Modal redémarrage après sauvegarde -->
+<div class="modal-bg" id="reboot-modal">
+  <div class="modal">
+    <h3>Redémarrage requis</h3>
+    <p style="font-size:11px;color:#888;line-height:1.5;">
+      GPIO, bandes actives ou nombre de LEDs modifiés. FastLED ne peut pas
+      réinitialiser les pins sans redémarrage.
+    </p>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-primary" onclick="confirmReboot()">Redémarrer maintenant</button>
+      <button type="button" class="btn btn-secondary" onclick="closeRebootPrompt()">Plus tard</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let PINS = [4, 5, 6, 7];   // remplacé par les GPIO de la carte
+const NUM_STRIPS = 4;
+let cfg = null;
+let limitEdited = false;
+let activeTab = 0;
+
+// ── API ───────────────────────────────────────────────────────────────────────
+const api = (path, method='GET', body=null) => {
+  const o = {method, headers:{'Content-Type':'application/json'}};
+  if (body) o.body = JSON.stringify(body);
+  return fetch(path, o).then(r=>r.json());
+};
+
+let alertHideTimer = null;
+const showAlert = (id, msg, ok, persistent = false) => {
+  const el = document.getElementById(id);
+  if (alertHideTimer) { clearTimeout(alertHideTimer); alertHideTimer = null; }
+  el.textContent = msg;
+  el.className = 'alert ' + (ok ? 'alert-ok' : 'alert-err');
+  el.style.display = 'block';
+  if (!persistent) {
+    alertHideTimer = setTimeout(() => {
+      el.style.display = 'none';
+      alertHideTimer = null;
+    }, 3000);
+  }
+};
+
+// ── Conversion Art-Net ────────────────────────────────────────────────────────
+function toAbsolute(net, subnet, universe) {
+  return (parseInt(net)||0) * 256 + (parseInt(subnet)||0) * 16 + (parseInt(universe)||0);
+}
+
+function fromAbsolute(abs) {
+  abs = parseInt(abs) || 0;
+  return {
+    net:      Math.floor(abs / 256),
+    subnet:   Math.floor((abs % 256) / 16),
+    universe: abs % 16
+  };
+}
+
+function absLabel(net, subnet, univ) {
+  const abs = toAbsolute(net, subnet, univ);
+  return `Net${net} · Sub${subnet} · U${univ} → absolu : ${abs}`;
+}
+
+// ── Aide ──────────────────────────────────────────────────────────────────────
+function openHelp()  { document.getElementById('help-modal').classList.add('open'); }
+function closeHelp() { document.getElementById('help-modal').classList.remove('open'); }
+
+function showRebootPrompt() { document.getElementById('reboot-modal').classList.add('open'); }
+function closeRebootPrompt() { document.getElementById('reboot-modal').classList.remove('open'); }
+function confirmReboot() {
+  closeRebootPrompt();
+  waitForReconnectAfterReboot('cfg-alert');
+}
+
+/** Après POST /api/reboot : 8 s puis GET /api/status chaque seconde jusqu'à réponse */
+async function waitForReconnectAfterReboot(alertId) {
+  showAlert(alertId, 'Redémarrage en cours…', true, true);
+  try {
+    await api('/api/reboot', 'POST');
+  } catch (e) {
+    /* connexion peut couper avant la réponse */
+  }
+  await new Promise(r => setTimeout(r, 8000));
+  const maxTries = 120;
+  for (let i = 0; i < maxTries; i++) {
+    try {
+      const r = await fetch('/api/status', { method: 'GET' });
+      if (r.ok) {
+        showAlert(alertId, 'ESP32 reconnecté ✓', true);
+        loadStatus();
+        loadConfig();
+        return;
+      }
+    } catch (e) {}
+    await new Promise(r => setTimeout(r, 1000));
+  }
+  showAlert(alertId, '✗ Reconnexion impossible (timeout)', false);
+}
+
+function configNeedsReboot(body) {
+  if (!cfg) return true;
+  if (body.fpsMax !== cfg.fpsMax) return true;
+  if (body.stripCount !== cfg.stripCount) return true;
+  for (let i = 0; i < NUM_STRIPS; i++) {
+    const n = body.strips[i];
+    const o = cfg.strips?.[i] || {};
+    if (!!n.enabled !== !!o.enabled) return true;
+    if (n.pin !== o.pin) return true;
+    if (n.ledCount !== o.ledCount) return true;
+  }
+  return false;
+}
+
+// ── Construction du panel d'une bande ─────────────────────────────────────────
+function buildStripPanel(i, s) {
+  const u1 = fromAbsolute(s.dmxUniverse);
+  const u2 = fromAbsolute(s.universe2);
+
+  return `
+  <div class="strip-enabled-toggle">
+    <label class="toggle">
+      <input type="checkbox" id="s${i}-en" ${s.enabled?'checked':''} onchange="onEnableChange(${i})">
+      <span class="toggle-slider"></span>
+    </label>
+    <span style="font-size:12px;color:${s.enabled?'#e0e0e0':'#444'};" id="s${i}-en-label">
+      ${s.enabled?'Active':'Inactive'}
+    </span>
+  </div>
+
+  <div id="s${i}-fields" style="${s.enabled?'':'opacity:0.3;pointer-events:none'}">
+
+    <!-- Nom + GPIO -->
+    <div class="row">
+      <div class="field">
+        <label>Nom</label>
+        <input id="s${i}-name" value="${s.name}" oninput="updateTab(${i})">
+      </div>
+      <div class="field">
+        <label>GPIO</label>
+        <select id="s${i}-pin" onchange="updateGPIOSchema()">
+          ${PINS.map(p=>`<option value="${p}" ${s.pin===p?'selected':''}>GPIO ${p}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+
+    <!-- LEDs + Mode DMX -->
+    <div class="row">
+      <div class="field">
+        <label>Nombre de LEDs</label>
+        <input type="number" id="s${i}-leds" value="${s.ledCount}" min="1" max="300" oninput="updateCalc(${i})">
+      </div>
+      <div class="field">
+        <label>Mode DMX</label>
+        <select id="s${i}-mode" onchange="updateCalc(${i})">
+          <option value="0" ${s.dmxMode===0?'selected':''}>Full Pixel (1 LED = 3ch)</option>
+          <option value="1" ${s.dmxMode===1?'selected':''}>Grouped (N LEDs = 3ch)</option>
+          <option value="2" ${s.dmxMode===2?'selected':''}>Full Bar (3ch)</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Puissance -->
+    <div class="row">
+      <div class="field">
+        <label>mA par LED (blanc max)</label>
+        <input type="number" id="s${i}-ma" value="${s.maPerLed}" min="5" max="100">
+      </div>
+      <div class="field">
+        <label>Limite de la sortie (mA, 0 = aucune)</label>
+        <input type="number" id="s${i}-mamax" value="${s.maxMa}" min="0" max="65535">
+      </div>
+    </div>
+
+    <!-- Groupe (mode 1 uniquement) -->
+    <div class="row" id="s${i}-grp-row" style="${s.dmxMode===1?'':'display:none'}">
+      <div class="field">
+        <label>LEDs par groupe</label>
+        <input type="number" id="s${i}-grp" value="${s.dmxGroupSize}" min="1" max="300" oninput="updateCalc(${i})">
+      </div>
+      <div class="field"></div>
+    </div>
+
+    <!-- Art-Net Univers 1 -->
+    <div class="artnet-block">
+      <div class="artnet-title">Art-Net — Univers principal</div>
+      <div class="row">
+        <div class="field">
+          <label>Net (0-127)</label>
+          <input type="number" id="s${i}-net" value="${u1.net}" min="0" max="127" oninput="updateCalc(${i})">
+        </div>
+        <div class="field">
+          <label>Subnet (0-15)</label>
+          <input type="number" id="s${i}-subnet" value="${u1.subnet}" min="0" max="15" oninput="updateCalc(${i})">
+        </div>
+        <div class="field">
+          <label>Universe (0-15)</label>
+          <input type="number" id="s${i}-univnum" value="${u1.universe}" min="0" max="15" oninput="updateCalc(${i})">
+        </div>
+        <div class="field">
+          <label>Canal départ</label>
+          <input type="number" id="s${i}-ch" value="${s.dmxStartChannel}" min="1" max="512" oninput="updateCalc(${i})">
+        </div>
+      </div>
+      <div class="artnet-abs" id="s${i}-abs1">
+        Univers absolu : <span>${s.dmxUniverse}</span>
+      </div>
+    </div>
+
+    <div id="s${i}-calc" class="calc">—</div>
+
+    <!-- Multi-univers -->
+    <div class="sep">
+      <div style="display:flex;align-items:center;margin-bottom:8px;">
+        <span style="font-size:11px;font-weight:500;color:#666;text-transform:uppercase;letter-spacing:0.05em;">2ème univers</span>
+        <button type="button" class="help-btn" onclick="openHelp()">? aide</button>
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label>Mode univers</label>
+          <select id="s${i}-umode" onchange="updateCalc(${i})">
+            <option value="0" ${s.universeMode===0?'selected':''}>Manuel (TouchDesigner)</option>
+            <option value="1" ${s.universeMode===1?'selected':''}>Continuation (QLC+)</option>
+            <option value="2" ${s.universeMode===2?'selected':''}>Pixel aligné (Resolume)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Art-Net Univers 2 -->
+      <div class="artnet-block" style="border-color:#1a3a1a;">
+        <div class="artnet-title" style="color:#4ade80;">Art-Net — 2ème univers (0/0/0 = désactivé)</div>
+        <div class="row">
+          <div class="field">
+            <label>Net (0-127)</label>
+            <input type="number" id="s${i}-u2net" value="${u2.net}" min="0" max="127" oninput="updateCalc(${i})">
+          </div>
+          <div class="field">
+            <label>Subnet (0-15)</label>
+            <input type="number" id="s${i}-u2subnet" value="${u2.subnet}" min="0" max="15" oninput="updateCalc(${i})">
+          </div>
+          <div class="field">
+            <label>Universe (0-15)</label>
+            <input type="number" id="s${i}-u2univnum" value="${u2.universe}" min="0" max="15" oninput="updateCalc(${i})">
+          </div>
+          <div class="field">
+            <label>Canal départ U2</label>
+            <input type="number" id="s${i}-u2ch" value="${s.universe2StartCh}" min="1" max="512" oninput="updateCalc(${i})">
+          </div>
+        </div>
+        <div class="artnet-abs" id="s${i}-abs2">
+          Univers absolu : <span>${s.universe2}</span>
+        </div>
+      </div>
+
+      <div id="s${i}-u2fields" style="${s.universe2>0?'':'display:none'}">
+        <div class="row" id="s${i}-u2ls-field" style="${s.universeMode===0?'':'display:none'}">
+          <div class="field">
+            <label>LED départ dans U2 (manuel)</label>
+            <input type="number" id="s${i}-u2ls" value="${s.universe2LedStart}" min="1" max="300" oninput="updateCalc(${i})">
+          </div>
+          <div class="field"></div>
+        </div>
+        <div id="s${i}-u2calc" class="calc" style="background:#0d1a0d;color:#4ade80;border:1px solid #1a3a1a;">—</div>
+      </div>
+    </div>
+
+    <!-- Résumé canaux -->
+    <div class="channel-summary" id="s${i}-summary">
+      <div style="font-size:10px;color:#555;margin-bottom:4px;">RÉSUMÉ PATCH</div>
+      <div class="ch-row"><span style="font-size:10px;color:#555;">Premier canal</span><span class="ch-val" id="s${i}-first-ch">—</span></div>
+      <div class="ch-row"><span style="font-size:10px;color:#555;">Dernier canal U1</span><span class="ch-val" id="s${i}-last-u1">—</span></div>
+      <div class="ch-row" id="s${i}-u2-row" style="display:none">
+        <span style="font-size:10px;color:#555;">Dernier canal U2</span>
+        <span class="ch-val-u2" id="s${i}-last-u2">—</span>
+      </div>
+      <div class="ch-row"><span style="font-size:10px;color:#555;">Canaux totaux</span><span class="ch-val" id="s${i}-total-ch">—</span></div>
+    </div>
+
+    <!-- Test rapide -->
+    <div class="sep">
+      <div style="font-size:10px;color:#555;margin-bottom:6px;">Test rapide</div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-sm" style="background:#7f1d1d;color:#fca5a5;" onclick="quickTest(${i},255,0,0)">Rouge</button>
+        <button type="button" class="btn btn-sm" style="background:#14532d;color:#86efac;" onclick="quickTest(${i},0,255,0)">Vert</button>
+        <button type="button" class="btn btn-sm" style="background:#1e3a5f;color:#93c5fd;" onclick="quickTest(${i},0,0,255)">Bleu</button>
+        <button type="button" class="btn btn-sm btn-secondary" onclick="quickTest(${i},-1,-1,-1)">🌈</button>
+        <button type="button" class="btn btn-sm btn-secondary" onclick="quickTest(${i},0,0,0)">Stop</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ── Calculs ───────────────────────────────────────────────────────────────────
+function updateCalc(i) {
+  const get = id => document.getElementById(id);
+
+  const leds   = parseInt(get(`s${i}-leds`)?.value)    || 0;
+  const mode   = parseInt(get(`s${i}-mode`)?.value)    || 0;
+  const ch     = parseInt(get(`s${i}-ch`)?.value)      || 1;
+  const grp    = parseInt(get(`s${i}-grp`)?.value)     || 1;
+  const umode  = parseInt(get(`s${i}-umode`)?.value)   || 0;
+  const u2ch   = parseInt(get(`s${i}-u2ch`)?.value)    || 1;
+  const u2ls   = parseInt(get(`s${i}-u2ls`)?.value)    || 0;
+
+  // Univers absolu U1
+  const net1    = parseInt(get(`s${i}-net`)?.value)    || 0;
+  const sub1    = parseInt(get(`s${i}-subnet`)?.value) || 0;
+  const univ1   = parseInt(get(`s${i}-univnum`)?.value)|| 0;
+  const abs1    = toAbsolute(net1, sub1, univ1);
+
+  // Univers absolu U2
+  const net2    = parseInt(get(`s${i}-u2net`)?.value)    || 0;
+  const sub2    = parseInt(get(`s${i}-u2subnet`)?.value) || 0;
+  const univ2   = parseInt(get(`s${i}-u2univnum`)?.value)|| 0;
+  const abs2    = toAbsolute(net2, sub2, univ2);
+  const u2Active = abs2 > 0;
+
+  // Affiche absolus
+  const abs1el = get(`s${i}-abs1`);
+  if (abs1el) abs1el.innerHTML = `Univers absolu : <span>${abs1}</span>`;
+  const abs2el = get(`s${i}-abs2`);
+  if (abs2el) abs2el.innerHTML = `Univers absolu : <span>${abs2}</span>${!u2Active?' <span style="color:#555;">(désactivé — mettre Net/Sub/U différent de 0/0/0)</span>':''}`;
+
+  // Groupe visible
+  const grpRow = get(`s${i}-grp-row`);
+  if (grpRow) grpRow.style.display = mode===1 ? 'flex' : 'none';
+
+  // Champs U2
+  const u2fields = get(`s${i}-u2fields`);
+  if (u2fields) u2fields.style.display = u2Active ? 'block' : 'none';
+
+  const u2lsField = get(`s${i}-u2ls-field`);
+  if (u2lsField) u2lsField.style.display = umode===0 ? 'flex' : 'none';
+
+  // Calcul canaux totaux
+  let totalCh = 0;
+  if (mode===0) totalCh = leds * 3;
+  else if (mode===1) totalCh = Math.ceil(leds/grp)*3;
+  else totalCh = 3;
+
+  const chInU1  = 512 - ch + 1;
+  const lastU1  = ch + Math.min(totalCh, chInU1) - 1;
+
+  // Info calc U1
+  const calcEl = get(`s${i}-calc`);
+  if (calcEl) {
+    let txt = `Net${net1}·Sub${sub1}·U${univ1} (abs:${abs1}) · ch.${ch}→${Math.min(lastU1,512)} · ${Math.min(totalCh,chInU1)} canaux`;
+    if (totalCh > chInU1 && !u2Active)
+      txt += ' ⚠ dépasse 512 — configurer le 2ème univers';
+    calcEl.textContent = txt;
+  }
+
+  // Calcul U2
+  if (u2Active && totalCh > chInU1) {
+    let ledStartU2 = 0;
+    let skip = 0;
+
+    if (umode===0) ledStartU2 = u2ls;
+    else if (umode===1) ledStartU2 = Math.floor(chInU1/3);
+    else {
+      ledStartU2 = Math.floor(chInU1/3);
+      const rem = chInU1 % 3;
+      skip = rem===0 ? 0 : 3-rem;
+    }
+
+    const ledsU2 = leds - ledStartU2;
+    const chU2   = ledsU2 * 3;
+    const lastU2 = u2ch + chU2 - 1;
+
+    const u2calcEl = get(`s${i}-u2calc`);
+    if (u2calcEl) {
+      let t = `Net${net2}·Sub${sub2}·U${univ2} (abs:${abs2}) · ch.${u2ch}→${lastU2} · ${ledsU2} LEDs`;
+      if (skip>0) t += ` · skip ${skip} canal${skip>1?'aux':''} fin U1`;
+      u2calcEl.textContent = t;
+    }
+
+    const u2row = get(`s${i}-u2-row`);
+    if (u2row) u2row.style.display = 'flex';
+    const lastU2el = get(`s${i}-last-u2`);
+    if (lastU2el) lastU2el.textContent = `Net${net2}·Sub${sub2}·U${univ2} · ch.${lastU2}`;
+  } else {
+    const u2row = get(`s${i}-u2-row`);
+    if (u2row) u2row.style.display = 'none';
+  }
+
+  // Résumé patch
+  const firstCh = get(`s${i}-first-ch`);
+  const lastU1el = get(`s${i}-last-u1`);
+  const totalEl  = get(`s${i}-total-ch`);
+  if (firstCh)  firstCh.textContent  = `Net${net1}·Sub${sub1}·U${univ1} · ch.${ch}`;
+  if (lastU1el) lastU1el.textContent = `Net${net1}·Sub${sub1}·U${univ1} · ch.${Math.min(lastU1,512)}`;
+  if (totalEl)  totalEl.textContent  = `${totalCh} canaux`;
+}
+
+// ── Tabs ──────────────────────────────────────────────────────────────────────
+function buildTabs() {
+  const tabs = document.getElementById('strip-tabs');
+  const panels = document.getElementById('strip-panels');
+  tabs.innerHTML = '';
+  panels.innerHTML = '';
+
+  for (let i=0; i<NUM_STRIPS; i++) {
+    const s = cfg.strips[i];
+    const tab = document.createElement('div');
+    tab.className = 'tab ' + (s.enabled?'enabled':'') + (i===activeTab?' active':'');
+    tab.textContent = s.name || ('Bande '+(i+1));
+    tab.onclick = () => selectTab(i);
+    tabs.appendChild(tab);
+
+    const panel = document.createElement('div');
+    panel.className = 'strip-panel' + (i===activeTab?' active':'');
+    panel.id = 'panel-'+i;
+    panel.innerHTML = buildStripPanel(i, s);
+    panels.appendChild(panel);
+  }
+
+  const sel = document.getElementById('t-strip');
+  sel.innerHTML = '';
+  for (let i=0; i<NUM_STRIPS; i++) {
+    if (!cfg.strips[i].enabled) continue;
+    const o = document.createElement('option');
+    o.value = i;
+    o.textContent = cfg.strips[i].name || ('Bande '+(i+1));
+    sel.appendChild(o);
+  }
+
+  updateGPIOSchema();
+}
+
+function selectTab(i) {
+  activeTab = i;
+  document.querySelectorAll('.tab').forEach((t,idx) => t.classList.toggle('active', idx===i));
+  document.querySelectorAll('.strip-panel').forEach((p,idx) => p.classList.toggle('active', idx===i));
+}
+
+function updateTab(i) {
+  const name = document.getElementById(`s${i}-name`)?.value || ('Bande '+(i+1));
+  const tabs = document.querySelectorAll('.tab');
+  if (tabs[i]) tabs[i].textContent = name;
+}
+
+function onEnableChange(i) {
+  const en = document.getElementById(`s${i}-en`).checked;
+  const label = document.getElementById(`s${i}-en-label`);
+  const fields = document.getElementById(`s${i}-fields`);
+  if (label) label.textContent = en ? 'Active' : 'Inactive';
+  if (fields) fields.style.cssText = en ? '' : 'opacity:0.3;pointer-events:none';
+  updateGPIOSchema();
+}
+
+// ── Schéma GPIO ───────────────────────────────────────────────────────────────
+const LEFT_PINS = [
+  {label:'3V3',      cls:'dot-pwr'},
+  {label:'3V3',      cls:'dot-pwr'},
+  {label:'RST',      cls:'dot-avoid'},
+  {label:'GPIO 4',   cls:'dot-led', gpio:4},
+  {label:'GPIO 5',   cls:'dot-led', gpio:5},
+  {label:'GPIO 6',   cls:'dot-led', gpio:6},
+  {label:'GPIO 7',   cls:'dot-led', gpio:7},
+  {label:'GPIO 15',  cls:'dot-free'},
+  {label:'GPIO 16',  cls:'dot-free'},
+  {label:'GPIO 17',  cls:'dot-free'},
+  {label:'GPIO 18',  cls:'dot-free'},
+  {label:'GPIO 8',   cls:'dot-free'},
+];
+const RIGHT_PINS = [
+  {label:'GND',       cls:'dot-gnd'},
+  {label:'GPIO 0 ⚠', cls:'dot-avoid'},
+  {label:'+5V',       cls:'dot-pwr'},
+  {label:'GPIO 43',   cls:'dot-free'},
+  {label:'GPIO 44',   cls:'dot-free'},
+  {label:'GPIO 19 ⚠', cls:'dot-avoid'},
+  {label:'GPIO 20 ⚠', cls:'dot-avoid'},
+  {label:'GPIO 21',   cls:'dot-free'},
+  {label:'GPIO 47',   cls:'dot-free'},
+  {label:'GPIO 48',   cls:'dot-free'},
+  {label:'GPIO 45 ⚠', cls:'dot-avoid'},
+  {label:'GPIO 38',   cls:'dot-free'},
+];
+
+function updateGPIOSchema() {
+  const activePins = new Set();
+  for (let i=0; i<NUM_STRIPS; i++) {
+    const en  = document.getElementById(`s${i}-en`);
+    const pin = document.getElementById(`s${i}-pin`);
+    if (en?.checked && pin) activePins.add(parseInt(pin.value));
+  }
+
+  const render = (pins, side) => pins.map(p => {
+    const isActive = p.gpio && activePins.has(p.gpio);
+    const dotCls   = isActive ? 'dot-sel' : p.cls;
+    const style    = isActive ? 'color:#60a5fa;' : '';
+    if (side==='left') {
+      return `<div class="gpio-pin">
+        <span class="gpio-pin-label gpio-pin-label-l" style="${style}">${p.label}${isActive?' ←':''}</span>
+        <div class="gpio-dot ${dotCls}"></div>
+      </div>`;
+    } else {
+      return `<div class="gpio-pin">
+        <div class="gpio-dot ${dotCls}"></div>
+        <span class="gpio-pin-label gpio-pin-label-r" style="${style}">${isActive?'→ ':''}${p.label}</span>
+      </div>`;
+    }
+  }).join('');
+
+  document.getElementById('gpio-left').innerHTML  = render(LEFT_PINS,  'left');
+  document.getElementById('gpio-right').innerHTML = render(RIGHT_PINS, 'right');
+}
+
+// ── Chargement ────────────────────────────────────────────────────────────────
+function loadStatus() {
+  api('/api/status').then(d => {
+    document.getElementById('s-name').textContent   = d.name;
+    document.getElementById('s-ip').textContent     = d.ip;
+    document.getElementById('s-rssi').textContent   = d.rssi + ' dBm';
+    document.getElementById('s-heap').textContent   = d.freeHeap + ' o';
+    document.getElementById('s-uptime').textContent = d.uptime + 's';
+    document.getElementById('s-fw').textContent     = d.firmware;
+    document.getElementById('s-board').textContent  = d.board;
+    document.getElementById('dev-sub').textContent  = d.name + ' · ' + d.ip;
+    const states = ['Déconnecté','Connexion...','Connecté','Mode AP'];
+    const colors = ['badge-red','badge-yellow','badge-green','badge-yellow'];
+    document.getElementById('s-state').innerHTML =
+      `<span class="badge ${colors[d.wifiState]}">${states[d.wifiState]}</span>`;
+  }).catch(()=>{});
+}
+
+function loadPower() {
+  api('/api/power').then(p => {
+    const get = id => document.getElementById(id);
+    get('p-est').textContent = `${p.estimatedMa} / ${p.maxTotalMa} mA`;
+    get('p-req').textContent = p.requestedMa + ' mA';
+    get('p-out').textContent = p.outputs.map(v => v + ' mA').join(' · ');
+    const [cls, txt] =
+      p.idleTooHigh ? ['badge-red',    'LED éteintes : limite trop basse'] :
+      !p.configured ? ['badge-yellow', 'Limite de sécurité : à régler'] :
+      p.limited     ? ['badge-yellow', 'Actif : lumière réduite'] :
+                      ['badge-green',  'Au repos'];
+    get('p-state').innerHTML = `<span class="badge ${cls}">${txt}</span>`;
+  }).catch(()=>{});
+}
+
+function loadConfig() {
+  api('/api/config').then(d => {
+    cfg = d;
+    document.getElementById('g-name').value       = d.deviceName;
+    document.getElementById('g-brightness').value = d.brightness;
+    document.getElementById('g-fps').value         = d.fpsMax;
+    document.getElementById('g-timeout').value     = d.timeoutMs;
+    document.getElementById('g-loss').value        = d.signalLoss;
+    document.getElementById('g-ma').value          = d.maxTotalMa;
+    limitEdited = false;
+    document.getElementById('g-idle').value        = d.idleMaPerLed;
+    PINS = d.pins;
+    document.getElementById('gpio-card').style.display = d.board.includes('S3') ? '' : 'none';
+    buildTabs();
+    for (let i=0; i<NUM_STRIPS; i++) updateCalc(i);
+  }).catch(()=>{});
+}
+
+// ── Sauvegarde ────────────────────────────────────────────────────────────────
+function saveConfig() {
+  const get = id => document.getElementById(id);
+  const strips = [];
+
+  for (let i=0; i<NUM_STRIPS; i++) {
+    const abs1 = toAbsolute(
+      get(`s${i}-net`)?.value,
+      get(`s${i}-subnet`)?.value,
+      get(`s${i}-univnum`)?.value
+    );
+    const abs2 = toAbsolute(
+      get(`s${i}-u2net`)?.value,
+      get(`s${i}-u2subnet`)?.value,
+      get(`s${i}-u2univnum`)?.value
+    );
+
+    strips.push({
+      index:            i,
+      enabled:          get(`s${i}-en`)?.checked || false,
+      pin:              parseInt(get(`s${i}-pin`)?.value)    || PINS[i],
+      name:             get(`s${i}-name`)?.value             || ('bande-'+(i+1)),
+      ledCount:         parseInt(get(`s${i}-leds`)?.value)   || 100,
+      dmxUniverse:      abs1,
+      dmxStartChannel:  parseInt(get(`s${i}-ch`)?.value)     || 1,
+      dmxMode:          parseInt(get(`s${i}-mode`)?.value)   || 0,
+      dmxGroupSize:     parseInt(get(`s${i}-grp`)?.value)    || 5,
+      universe2:        abs2,
+      universe2StartCh: parseInt(get(`s${i}-u2ch`)?.value)   || 1,
+      universe2LedStart:parseInt(get(`s${i}-u2ls`)?.value)   || 0,
+      universeMode:     parseInt(get(`s${i}-umode`)?.value)  || 0,
+      maPerLed:         parseInt(get(`s${i}-ma`)?.value)     || 60,
+      maxMa:            parseInt(get(`s${i}-mamax`)?.value)  || 0,
+    });
+  }
+
+  const body = {
+    deviceName: get('g-name').value,
+    brightness: parseInt(get('g-brightness').value),
+    fpsMax:     parseInt(get('g-fps').value),
+    timeoutMs:  parseInt(get('g-timeout').value),
+    signalLoss:   parseInt(get('g-loss').value),
+    idleMaPerLed: parseInt(get('g-idle').value),
+    stripCount: strips.filter(s=>s.enabled).length,
+    strips,
+  };
+
+  // Envoyée seulement si elle a été saisie : sinon la limite de sécurité passerait pour un choix
+  const maxTotalMa = parseInt(get('g-ma').value);
+  if (limitEdited && maxTotalMa) body.maxTotalMa = maxTotalMa;
+
+  api('/api/config', 'POST', body)
+    .then(() => {
+      if (configNeedsReboot(body)) {
+        showAlert('cfg-alert', '✓ Enregistré — redémarrage requis', true);
+        showRebootPrompt();
+      } else {
+        showAlert('cfg-alert', '✓ Configuration enregistrée', true);
+      }
+      loadConfig();
+    })
+    .catch(() => showAlert('cfg-alert', '✗ Erreur de connexion', false));
+}
+
+function scanWifi() {
+  const btn = document.getElementById('scan-btn')
+  const sel = document.getElementById('w-ssid-select')
+  btn.textContent = '...'
+  btn.disabled = true
+  sel.innerHTML = '<option value="">Scan en cours...</option>'
+
+  api('/api/wifi/scan')
+    .then(networks => {
+      sel.innerHTML = '<option value="">— Choisir un réseau —</option>'
+      networks
+        .sort((a, b) => b.rssi - a.rssi)
+        .forEach(n => {
+          const opt = document.createElement('option')
+          opt.value = n.ssid
+          opt.textContent = `${n.secure ? '🔒' : '📶'} ${n.ssid} (${n.rssi} dBm)`
+          sel.appendChild(opt)
+        })
+      btn.textContent = 'Scan'
+      btn.disabled = false
+    })
+    .catch(() => {
+      sel.innerHTML = '<option value="">✗ Erreur scan</option>'
+      btn.textContent = 'Scan'
+      btn.disabled = false
+    })
+}
+
+// Quand on choisit dans la liste, copie dans le champ texte
+document.getElementById('w-ssid-select')?.addEventListener('change', function() {
+  if (this.value) document.getElementById('w-ssid').value = this.value
+})
+
+function saveWifi() {
+  const ssid = document.getElementById('w-ssid-select').value
+             || document.getElementById('w-ssid').value
+  const pass = document.getElementById('w-pass').value
+
+  if (!ssid) {
+    showAlert('wifi-alert', '✗ Choisir ou entrer un SSID', false)
+    return
+  }
+
+  api('/api/wifi', 'POST', { ssid, password: pass })
+    .then(() => showAlert('wifi-alert', '✓ Wi-Fi enregistré · Redémarrage...', true))
+    .catch(() => showAlert('wifi-alert', '✗ Erreur', false))
+}
+
+// ── Tests ─────────────────────────────────────────────────────────────────────
+function quickTest(idx, r, g, b) {
+  if (r<0) api('/api/test','POST',{strip:idx, mode:'rainbow'});
+  else if (r===0&&g===0&&b===0) api('/api/test','POST',{strip:idx, mode:'off'});
+  else api('/api/test','POST',{strip:idx, mode:'color', r, g, b});
+}
+
+function testColor() {
+  const idx = parseInt(document.getElementById('t-strip').value)||0;
+  api('/api/test','POST',{
+    strip:idx, mode:'color',
+    r: parseInt(document.getElementById('t-r').value),
+    g: parseInt(document.getElementById('t-g').value),
+    b: parseInt(document.getElementById('t-b').value),
+  });
+}
+function testRainbow() {
+  api('/api/test','POST',{strip: parseInt(document.getElementById('t-strip').value)||0, mode:'rainbow'});
+}
+function testOff() {
+  api('/api/test','POST',{strip: parseInt(document.getElementById('t-strip').value)||0, mode:'off'});
+}
+
+['t-r','t-g','t-b'].forEach(id => {
+  document.getElementById(id)?.addEventListener('input', () => {
+    const r = document.getElementById('t-r').value;
+    const g = document.getElementById('t-g').value;
+    const b = document.getElementById('t-b').value;
+    document.getElementById('cprev').style.background = `rgb(${r},${g},${b})`;
+  });
+});
+
+function reboot() {
+  if (!confirm('Redémarrer ?')) return;
+  waitForReconnectAfterReboot('cfg-alert');
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+loadStatus();
+loadConfig();
+loadPower();
+setInterval(loadStatus, 5000);
+setInterval(loadPower, 1000);
+</script>
+</body>
+</html>
